@@ -1,0 +1,5 @@
+raw/
+output/cleaned.csv
+.venv/
+__pycache__/
+*.pyc

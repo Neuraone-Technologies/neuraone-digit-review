@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Digit Review · NeuraOne</title>
+<style>
+*{box-sizing:border-box}body{background:#f6f6f1;color:#192b39;font:15px/1.5 system-ui,sans-serif;margin:0}
+main{width:min(1100px,93%);margin:auto}header,.line{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{padding:22px 0;border-bottom:1px solid #ced4d1}header b{letter-spacing:-1px;font-size:21px}header b:before{content:"N";display:inline-block;background:#193747;color:#c2f5c2;text-align:center;padding:1px 9px;border-radius:9px;margin-right:9px}
+.tag{background:#e2ebe7;color:#244f43;border-radius:18px;padding:6px 12px;font-size:12px;font-weight:650}
+h1,h2,p{margin:0}h1{line-height:1.1;font-size:clamp(32px,4.8vw,56px);letter-spacing:-.05em;margin:26px 0 10px}h2{font-size:21px;letter-spacing:-.55px;margin-bottom:8px}
+p,small{color:#526473}small{font-size:13px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:18px 0}
+article,.panel,details{border-radius:18px;padding:24px;background:white;border:1px solid #dbe0df}
+.panel{margin-top:22px;background:#153444;color:#f8ffff;padding:27px}
+.panel small,.panel p{color:#d9e6e8}.panel .line{font-weight:650}.panel output{font-size:21px;color:#adf1bf}
+input{width:100%;accent-color:#a9edbe;cursor:pointer;margin:15px 0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin:10px 0 20px}.stats strong{display:block;font-size:clamp(23px,3.8vw,37px);font-variant-numeric:tabular-nums;letter-spacing:-.8px}.stats div{border-top:1px solid #53717b;padding-top:10px}
+#summary{font-size:16px;color:#d1fae1}
+.plot{display:flex;height:204px;gap:6px;border-bottom:1px solid #9badb6;align-items:flex-end;background:repeating-linear-gradient(to top,#e8ecec 0 1px,transparent 1px 25%);margin:22px 0 0}
+.column{flex:1;height:100%;display:flex;align-items:center;justify-content:flex-end;flex-direction:column;font-size:13px}
+.bar{background:#22826d;border-radius:5px 5px 0 0;width:73%}.column span{font-weight:700}
+.axis{display:flex;gap:6px;text-align:center;margin:6px 0 14px}.axis span{flex:1}
+#insight{margin-top:15px}table{width:100%;font-size:13px;table-layout:fixed;border-collapse:separate;border-spacing:2px;text-align:center;font-variant-numeric:tabular-nums}
+th,td{padding:3px 0;border-radius:3px}.hit{background:#c9ebdf}.miss{background:#ffe2b8;font-weight:bold}.zero{color:#667580}
+caption{font-size:13px;color:#526473;text-align:left;margin-bottom:5px}summary{font-weight:650;cursor:pointer}
+details p{margin-top:12px}footer{font-size:13px;color:#526473;padding:20px 0 35px}a{color:#105b52}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.stats{gap:10px}.panel,article,details{padding:16px}.stats small{font-size:12px}.stats strong{font-size:23px}.panel .line{font-size:14px}table{font-size:12px}.tag{font-size:11px}header b{font-size:18px}.plot{height:150px}body{font-size:14px}}
+</style></head><body><main>
+<header><b>NeuraOne</b><span class="tag">Digit Review · Offline demo</span></header>
+<h1>Which digits need a second look?</h1>
+<p id="intro"></p>
+<section class="panel"><div class="line"><label for="cut">Flag predictions with a score below</label><output id="value" for="cut"></output></div>
+<input aria-describedby="summary" type="range" min="0" max="100" step="1" id="cut">
+<div class="stats"><div><small>Items to review</small><strong id="queue"></strong></div><div><small>Errors flagged</small><strong id="flagged"></strong></div><div><small>Errors left unflagged</small><strong id="missed"></strong></div></div>
+<p id="summary" aria-live="polite"></p></section>
+<div class="grid">
+<article><h2>Errors by actual digit</h2><p>Number of incorrect predictions for each digit</p><div class="plot" id="chart" role="img"></div><div class="axis" id="labels" aria-hidden="true"></div><small>Actual digit · Full test set</small><p id="insight"></p></article>
+<article><h2>Confusion matrix</h2><table><caption>Rows show actual digits. Columns show predicted digits.</caption><thead id="heading"></thead><tbody id="matrix"></tbody></table><small>Green diagonal cells count correct results. Orange cells show mistakes. The slider changes review decisions only.</small></article>
+</div>
+<details open><summary>How the model was evaluated</summary><p id="method"></p>
+<p>The split is by sample. The same writers may appear on both sides. Results from small, centered digits cannot establish performance on real forms, phone photos or new writers. Scores are uncalibrated, and the threshold is for exploration. A new test set is needed before deploying any chosen threshold.</p>
+<p>Data from E. Alpaydin and C. Kaynak, <a href="https://archive.ics.uci.edu/dataset/80/optical+recognition+of+handwritten+digits">UCI Optical Recognition of Handwritten Digits</a>, via scikit-learn's load_digits. This study resplits the bundled subset.</p></details>
+<footer>AI-assisted learning project · Local calculations only · No data is sent to HackIndia.</footer>
+</main>
+<script>
+const d=__DATA__;
+const byId=id=>document.getElementById(id);
+const label=(id,v)=>byId(id).textContent=v;
+const pct=n=>(100*n).toFixed(2)+'%';
+const incorrect=d.rows.filter(r=>r.actual!==r.predicted);
+label('intro',d.test+' handwritten samples in the test set · '+pct(d.accuracy)+' accuracy · '+incorrect.length+' errors');
+label('method','A majority-class baseline reached '+pct(d.baseline)+' accuracy. Logistic regression reached '+pct(d.accuracy)+' with a macro F1 of '+d.macro_f1.toFixed(4)+'. The model used 64 pixel values per image. A stratified split with seed '+d.seed+' assigned '+d.train+' images to training and '+d.test+' to testing. Scaling was fitted only on training data.');
+const slider=byId('cut');
+slider.value=Math.round(d.review_threshold*100);
+function update(){
+ const limit=Number(slider.value)/100;
+ const selected=d.rows.filter(r=>r.score<limit);
+ const errors=selected.filter(r=>r.actual!==r.predicted).length;
+ label('value',slider.value+'%');label('queue',selected.length+' / '+d.test);
+ label('flagged',errors+' / '+incorrect.length);label('missed',incorrect.length-errors);
+ label('summary','Reviewing '+pct(selected.length/d.test)+' of samples would flag '+errors+' of the '+incorrect.length+' mistakes. A reviewer would still need to correct them.');
+}
+slider.oninput=update;update();
+const head=document.createElement('tr');byId('heading').append(head);
+for(const name of ['↓ / →',0,1,2,3,4,5,6,7,8,9]){const th=document.createElement('th');th.textContent=name;th.scope='col';head.append(th)}
+const counts=d.matrix.map((row,i)=>row.reduce((a,b)=>a+b,0)-row[i]);
+const max=Math.max(...counts,1);
+byId('chart').setAttribute('aria-label','Mistakes by digit. '+counts.map((c,i)=>i+' had '+c).join('. '));
+d.matrix.forEach((row,i)=>{
+ const tr=document.createElement('tr');const th=document.createElement('th');th.textContent=i;th.scope='row';tr.append(th);
+ row.forEach((v,j)=>{const cell=document.createElement('td');cell.className=i===j?'hit':v?'miss':'zero';cell.textContent=v;tr.append(cell)});
+ byId('matrix').append(tr);
+ const col=document.createElement('div');col.className='column';
+ const n=document.createElement('span');n.textContent=counts[i];const bar=document.createElement('div');bar.className='bar';bar.style.height=counts[i]/max*75+'%';col.append(n,bar);byId('chart').append(col);
+ const tick=document.createElement('span');tick.textContent=i;byId('labels').append(tick);
+});
+const mostErrors=counts.map((c,i)=>({c,i})).sort((a,b)=>b.c-a.c).slice(0,2);
+label('insight','Digits '+mostErrors[0].i+' and '+mostErrors[1].i+' accounted for '+(mostErrors[0].c+mostErrors[1].c)+' of '+incorrect.length+' errors. Counts are based on this split only.');
+</script></body></html>
